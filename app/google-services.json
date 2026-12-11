@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1047401640731",
+    "project_id": "ere-trauma-center",
+    "storage_bucket": "ere-trauma-center.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1047401640731:android:7e94bca84fb774ff40d9be",
+        "android_client_info": {
+          "package_name": "com.ere.traumacenter.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_e1jB95aPyXAjXBMLzIsv9RGRjqO8qmw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
