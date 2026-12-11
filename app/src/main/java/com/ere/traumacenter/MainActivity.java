@@ -11,7 +11,10 @@ import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import com.google.firebase.messaging.FirebaseMessaging;
 import androidx.appcompat.app.AppCompatActivity;
 
 import org.json.JSONArray;
@@ -44,7 +47,7 @@ public class MainActivity extends AppCompatActivity {
         prefs = getSharedPreferences("ere_app", MODE_PRIVATE);
         nickname = prefs.getString("nickname", "");
         isAdmin = prefs.getBoolean("admin", false);
-
+setupPushNotifications();
         showHome();
     }
 
@@ -504,7 +507,26 @@ public class MainActivity extends AppCompatActivity {
             }
         });
     }
+private void setupPushNotifications() {
+    if (Build.VERSION.SDK_INT >= 33
+            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED) {
+        requestPermissions(
+                new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                1001
+        );
+    }
 
+    FirebaseMessaging.getInstance().getToken()
+            .addOnCompleteListener(task -> {
+                if (task.isSuccessful()) {
+                    String token = task.getResult();
+                    prefs.edit()
+                            .putString("fcm_token", token)
+                            .apply();
+                }
+            });
+}
     @Override
     protected void onDestroy() {
         super.onDestroy();
