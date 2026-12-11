@@ -12,8 +12,8 @@ android {
         targetSdk = 34
         versionCode = 3
         versionName = "1.0.3"
-        buildConfigField("String", "SUPABASE_URL", "\"https://YOUR_PROJECT.supabase.co\"")
-        buildConfigField("String", "SUPABASE_ANON_KEY", "\"YOUR_SUPABASE_ANON_KEY\"")
+        buildConfigField("String", "SUPABASE_URL", "\"https://fztipaqfedbbauluvhku.supabase.co\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"sb_publishable_LXgMCoty1LJCK5xXok_A0A_bo_q2_ix\"")
     }
 
     compileOptions {
