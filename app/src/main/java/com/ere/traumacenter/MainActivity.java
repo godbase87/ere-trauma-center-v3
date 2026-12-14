@@ -516,53 +516,69 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private void setupPushNotifications() {
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(
-                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
-                    1001
-            );
-        }
 
-        FirebaseMessaging.getInstance().getToken()
-                .addOnCompleteListener(task -> {
-                    if (task.isSuccessful()) {
-                        String token = task.getResult();
+private void setupPushNotifications() {
+    if (Build.VERSION.SDK_INT >= 33
+            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED) {
+        requestPermissions(
+                new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                1001
+        );
+    }
 
-                        prefs.edit()
-                                .putString("fcm_token", token)
-                                .apply();
+    FirebaseMessaging.getInstance().getToken()
+            .addOnCompleteListener(task -> {
+                if (!task.isSuccessful()) {
+                    message("FCM 토큰 발급 실패: "
+                            + task.getException());
+                    return;
+                }
 
-                        saveDeviceToken(token);
+                String token = task.getResult();
+
+                if (token == null || token.trim().isEmpty()) {
+                    message("FCM 토큰이 비어 있습니다.");
+                    return;
+                }
+
+                prefs.edit()
+                        .putString("fcm_token", token)
+                        .apply();
+
+                message("푸시 토큰 발급 성공");
+
+                saveDeviceToken(token);
+            });
+}
+
+private void saveDeviceToken(String token) {
+    if (nickname == null || nickname.trim().isEmpty()
+            || token == null || token.trim().isEmpty()) {
+        message("닉네임 또는 토큰이 없습니다.");
+        return;
+    }
+
+    try {
+        JSONObject body = new JSONObject()
+                .put("nickname", nickname)
+                .put("fcm_token", token)
+                .put("notifications_enabled", true);
+
+        api("/rest/v1/legion_app_device_tokens?on_conflict=fcm_token",
+                "POST", body, (result, error) -> {
+                    if (error != null) {
+                        message("Supabase 저장 실패: " + error);
+                    } else {
+                        message("푸시 기기 등록 성공!");
                     }
                 });
+
+    } catch (Exception e) {
+        message("토큰 저장 오류: " + e.getMessage());
     }
+}
 
-    private void saveDeviceToken(String token) {
-        if (nickname == null || nickname.trim().isEmpty()
-                || token == null || token.trim().isEmpty()) {
-            return;
-        }
-
-        try {
-            JSONObject body = new JSONObject()
-                    .put("nickname", nickname)
-                    .put("fcm_token", token)
-                    .put("notifications_enabled", true);
-
-            api("/rest/v1/legion_app_device_tokens?on_conflict=fcm_token",
-                    "POST", body, (result, error) -> {
-                        if (error != null) {
-                            message("알림 기기 등록 실패: " + error);
-                        }
-                    });
-
-        } catch (Exception e) {
-            message("알림 토큰 저장 오류: " + e.getMessage());
-        }
-    }
 
     @Override
     protected void onDestroy() {
