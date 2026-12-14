@@ -14,6 +14,7 @@ import android.widget.Toast;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Build;
+
 import com.google.firebase.messaging.FirebaseMessaging;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -47,7 +48,8 @@ public class MainActivity extends AppCompatActivity {
         prefs = getSharedPreferences("ere_app", MODE_PRIVATE);
         nickname = prefs.getString("nickname", "");
         isAdmin = prefs.getBoolean("admin", false);
-setupPushNotifications();
+
+        setupPushNotifications();
         showHome();
     }
 
@@ -85,6 +87,10 @@ setupPushNotifications();
 
                 connection.setRequestProperty(
                         "Content-Type", "application/json");
+
+                connection.setRequestProperty(
+                        "Prefer",
+                        "resolution=merge-duplicates,return=minimal");
 
                 if (payload != null) {
                     connection.setDoOutput(true);
@@ -214,6 +220,8 @@ setupPushNotifications();
         }
 
         page("에레 중층외상센터");
+
+        saveDeviceToken(prefs.getString("fcm_token", ""));
 
         label("환영합니다, " + nickname + " 님");
 
@@ -507,26 +515,55 @@ setupPushNotifications();
             }
         });
     }
-private void setupPushNotifications() {
-    if (Build.VERSION.SDK_INT >= 33
-            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED) {
-        requestPermissions(
-                new String[]{Manifest.permission.POST_NOTIFICATIONS},
-                1001
-        );
+
+    private void setupPushNotifications() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    1001
+            );
+        }
+
+        FirebaseMessaging.getInstance().getToken()
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        String token = task.getResult();
+
+                        prefs.edit()
+                                .putString("fcm_token", token)
+                                .apply();
+
+                        saveDeviceToken(token);
+                    }
+                });
     }
 
-    FirebaseMessaging.getInstance().getToken()
-            .addOnCompleteListener(task -> {
-                if (task.isSuccessful()) {
-                    String token = task.getResult();
-                    prefs.edit()
-                            .putString("fcm_token", token)
-                            .apply();
-                }
-            });
-}
+    private void saveDeviceToken(String token) {
+        if (nickname == null || nickname.trim().isEmpty()
+                || token == null || token.trim().isEmpty()) {
+            return;
+        }
+
+        try {
+            JSONObject body = new JSONObject()
+                    .put("nickname", nickname)
+                    .put("fcm_token", token)
+                    .put("notifications_enabled", true);
+
+            api("/rest/v1/legion_app_device_tokens?on_conflict=fcm_token",
+                    "POST", body, (result, error) -> {
+                        if (error != null) {
+                            message("알림 기기 등록 실패: " + error);
+                        }
+                    });
+
+        } catch (Exception e) {
+            message("알림 토큰 저장 오류: " + e.getMessage());
+        }
+    }
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
